@@ -18,12 +18,13 @@ button{font:inherit;cursor:pointer}
 .card{background:var(--paper);border:2px solid var(--ink);border-radius:4px;box-shadow:4px 4px 0 rgba(0,0,0,.45);padding:16px 18px;margin-bottom:16px}
 .card h2{font-family:var(--serif);font-size:19px;margin:0 0 10px}
 .lbl{display:block;font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;margin:12px 0 5px;color:#6b5a44}
-input[type=text]{width:100%;font:inherit;padding:9px 10px;border:2px solid var(--ink);border-radius:3px;background:#fffaf0;color:var(--ink)}
-input:focus{outline:3px solid #e8b86a}
+input[type=text],textarea{width:100%;font:inherit;padding:9px 10px;border:2px solid var(--ink);border-radius:3px;background:#fffaf0;color:var(--ink)}
+textarea{height:72px;font:11px ui-monospace,monospace;resize:none}
+input:focus,textarea:focus{outline:3px solid #e8b86a}
 .btn{background:var(--rust);color:#fff6e6;border:2px solid var(--ink);border-radius:3px;padding:9px 16px;font-weight:700;box-shadow:3px 3px 0 var(--ink);transition:transform .06s,box-shadow .06s}
 .btn:active{transform:translate(3px,3px);box-shadow:0 0 0 var(--ink)}
 .btn.alt{background:var(--paper2);color:var(--ink)}
-.btn.sm{padding:5px 11px;font-size:13px;box-shadow:2px 2px 0 var(--ink)}
+.btn.sm{padding:5px 11px;font-size:13px;box-shadow:2px 2px 0 var(--ink);margin-top:6px}
 .btn:disabled{opacity:.4;pointer-events:none}
 .btns{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
 .seg{display:flex;border:2px solid var(--ink);border-radius:3px;overflow:hidden}
@@ -46,7 +47,11 @@ input:focus{outline:3px solid #e8b86a}
 .tbl:last-child{border:0}.tbl .who{flex:1}.tbl .who small{display:block;color:#6b5a44}
 .row2{display:flex;gap:8px}.row2 input{text-transform:uppercase;letter-spacing:.3em;font:700 18px var(--serif);text-align:center}
 .link{background:none;border:0;color:#cfe3d6;text-decoration:underline;padding:0;margin:0 0 12px;font-size:14px}
-#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:3px;z-index:80;font-size:14px}
+.note{font-size:13px;color:#6b5a44;margin:8px 0 0}
+.err{color:#8c1d10;font-weight:700}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--paper);padding:9px 16px;border-radius:3px;z-index:100;font-size:14px;max-width:90%;text-align:center}
+#logBtn{position:fixed;left:8px;bottom:8px;z-index:95;background:rgba(0,0,0,.45);color:#cfe3d6;border:0;border-radius:3px;font-size:11px;padding:4px 8px}
+#logbox{position:fixed;left:8px;bottom:36px;z-index:95;width:min(440px,94vw);max-height:40vh;overflow:auto;background:#111;color:#bfe8c8;font:11px/1.4 ui-monospace,monospace;padding:8px;border-radius:4px;white-space:pre-wrap;margin:0}
 #game{min-height:100vh;display:flex;flex-direction:column}
 .bar{display:flex;justify-content:space-between;align-items:baseline;padding:8px 16px;color:var(--paper);background:rgba(0,0,0,.28);font-size:13px}
 .bar b{font-family:var(--serif);font-size:18px}
@@ -111,12 +116,14 @@ body.dragging .zone.active{opacity:1;border-color:#ffd88c;background:rgba(255,21
 @media(max-width:600px){.mark{font-size:36px}.codebox span{width:46px;height:56px;font-size:28px}}
 </style></head><body>
 <div id="toast" class="hide"></div>
+<button id="logBtn" onclick="$('logbox').classList.toggle('hide')">Network log</button><pre id="logbox" class="hide"></pre>
 
 <div id="menu" class="wrap">
  <div class="mark">Domin<i>o</i>s</div><p class="sub">Pull up a chair. Up to four players, any device.</p>
  <div class="card"><label class="lbl" style="margin-top:0">Your name</label><input type="text" id="name" maxlength="14" value="Player">
   <div class="btns"><button class="btn" onclick="goHost()">Host a table</button><button class="btn alt" onclick="goBrowse()">Find a table</button></div></div>
- <div class="card"><h2>Got a code?</h2><div class="row2"><input type="text" id="codeIn" maxlength="4" placeholder="ABCD"><button class="btn" onclick="joinTable($('codeIn').value)">Sit down</button></div></div>
+ <div class="card"><h2>Got a code?</h2><div class="row2"><input type="text" id="codeIn" maxlength="4" placeholder="ABCD"><button class="btn" onclick="joinTable($('codeIn').value)">Sit down</button></div>
+  <p class="note">No internet, or the code won't connect? <a href="#" onclick="show('offline');return false">Join with pasted codes</a> (same Wi-Fi only).</p></div>
 </div>
 
 <div id="host" class="wrap hide">
@@ -124,12 +131,23 @@ body.dragging .zone.active{opacity:1;border-color:#ffd88c;background:rgba(255,21
  <div class="mark" style="font-size:32px">Your table</div><p class="sub" id="hostSub">Setting up…</p>
  <div class="card"><label class="lbl" style="margin-top:0">Who can find it</label>
   <div class="seg"><button id="segPriv" class="on" onclick="setPublic(false)">Private</button><button id="segPub" onclick="setPublic(true)">Public</button></div>
-  <p style="font-size:13px;color:#6b5a44;margin:8px 0 0" id="visNote"></p>
+  <p class="note" id="visNote"></p>
   <label class="lbl">Table code</label><div class="codebox" id="codeBox"></div>
   <label class="lbl">Set (highest double)</label><div class="sizes" id="sizes"></div>
-  <p style="font-size:13px;color:#6b5a44;margin:10px 0 0">The highest double opens in the center. From there, any open end can take a tile, and each tile can carry straight on or turn either way. Doubles open sideways too.</p></div>
+  <p class="note">The highest double opens in the center. From there, any open end can take a tile, and each tile can carry straight on or turn either way. Doubles open sideways too.</p></div>
  <div class="card"><h2>At the table</h2><ul class="roster" id="roster"></ul></div>
+ <div class="card"><h2>Can't connect by code?</h2><p class="note" style="margin-top:0">Same Wi-Fi works with no internet at all. Invite each player with a pair of pasted codes.</p>
+  <div id="offSlots"></div><button class="btn alt sm" onclick="addOffline()">Invite with pasted codes</button></div>
  <button class="btn" id="startBtn" onclick="startGame()" disabled>Deal the tiles</button>
+</div>
+
+<div id="offline" class="wrap hide">
+ <button class="link" onclick="leave()">&larr; Back</button>
+ <div class="mark" style="font-size:32px">Join with codes</div><p class="sub">Both devices on the same Wi-Fi.</p>
+ <div class="card"><label class="lbl" style="margin-top:0">1 · Paste the host's code</label><textarea id="offerIn"></textarea>
+  <button class="btn sm" onclick="doJoinOffline()">Make my reply code</button>
+  <label class="lbl">2 · Give this reply code to the host</label><textarea id="answerOut" readonly></textarea>
+  <button class="btn alt sm" onclick="copy($('answerOut').value,this)">Copy</button><p class="note" id="offStatus"></p></div>
 </div>
 
 <div id="browse" class="wrap hide">
@@ -142,7 +160,7 @@ body.dragging .zone.active{opacity:1;border-color:#ffd88c;background:rgba(255,21
 <div id="wait" class="wrap hide">
  <div class="mark" style="font-size:32px">Waiting to start</div><p class="sub">The host will deal when everyone's here.</p>
  <div class="card"><label class="lbl" style="margin-top:0">Table</label><div class="codebox" id="waitCode"></div>
-  <p id="waitInfo" style="margin:4px 0 0;color:#6b5a44"></p></div>
+  <p id="waitInfo" class="note"></p></div>
  <div class="card"><h2>At the table</h2><ul class="roster" id="waitRoster"></ul></div>
  <button class="btn alt" onclick="leave()">Leave</button>
 </div>
@@ -166,35 +184,42 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 const myName=()=>$('name').value.trim()||'Player';
 const COL=['#b4472b','#2f6f9f','#d3a021','#6a4c93'];
 const PREFIX='dominos-tbl-',DIR='dominos-directory-v1',ALPHA='ABCDEFGHJKLMNPQRSTUVWXYZ';
-let peer=null,isHost=false,me=0,guests=[],hostConn=null,G=null,view=null,setMax=6,isPublic=false,hostCode='',regTimer=null,browseTimer=null;
+const ICE=[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:global.stun.twilio.com:3478'},
+ {urls:'turn:eu-0.turn.peerjs.com:3478',username:'peerjs',credential:'peerjsp'},{urls:'turn:us-0.turn.peerjs.com:3478',username:'peerjs',credential:'peerjsp'}];
+const PCFG={debug:1,config:{iceServers:ICE,sdpSemantics:'unified-plan'}};
+const mkPeer=id=>id?new Peer(id,PCFG):new Peer(PCFG);
+let peer=null,isHost=false,me=0,guests=[],hostConn=null,G=null,view=null,setMax=6,isPublic=false,hostCode='',hostErr='',regTimer=null,browseTimer=null,joinTimer=null,hostTimer=null;
 let prevHand=null,prevBoardN=0,settle=false,drag=null,boardK=1,lastLY=null;
-function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),3200)}
-function show(id){['menu','host','browse','wait','game'].forEach(i=>$(i).classList.add('hide'));$(id).classList.remove('hide')}
+const LOGS=[];function log(s){LOGS.push(new Date().toLocaleTimeString()+'  '+s);if(LOGS.length>100)LOGS.shift();$('logbox').textContent=LOGS.join('\n')}
+function toast(t){const e=$('toast');e.textContent=t;e.classList.remove('hide');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.add('hide'),4500)}
+function show(id){['menu','host','offline','browse','wait','game'].forEach(i=>$(i).classList.add('hide'));$(id).classList.remove('hide')}
 const codeHTML=c=>(c||'····').split('').map(x=>`<span>${x}</span>`).join('');
+function copy(t,b){navigator.clipboard&&navigator.clipboard.writeText(t);if(b){const o=b.textContent;b.textContent='Copied';setTimeout(()=>b.textContent=o,1200)}}
 $('sizes').innerHTML=[6,10,15,20].map(m=>`<button data-m="${m}" class="${m==6?'on':''}" onclick="pickSize(${m})"><b>${m}</b><span>${(m+1)*(m+2)/2} tiles</span></button>`).join('');
 function pickSize(m){setMax=m;document.querySelectorAll('#sizes button').forEach(b=>b.classList.toggle('on',+b.dataset.m===m));sendLobby()}
-if(typeof Peer==='undefined')setTimeout(()=>toast('Could not load the networking library. Check your internet connection.'),300);
+if(typeof Peer==='undefined'){log('PeerJS library failed to load (blocked or offline). Use pasted codes instead.');setTimeout(()=>toast('Could not load the matchmaking library. Use pasted codes, or check your internet.'),300)}
+const errMsg=e=>({'network':'Lost contact with the matchmaking server','server-error':'Matchmaking server error','socket-error':'Matchmaking socket error','socket-closed':'Matchmaking connection closed','browser-incompatible':'This browser lacks WebRTC','webrtc':'WebRTC failed'}[e.type]||('Network error: '+e.type));
 
 /* ---------- directory (public table list) ---------- */
 let dirPeer=null,isRegistry=false,registry=new Map(),regConn=null,claiming=false;
 function claimDirectory(cb){
  if(isRegistry)return cb();
  if(claiming)return setTimeout(()=>claimDirectory(cb),500);
- claiming=true;const p=new Peer(DIR);
- p.on('open',()=>{dirPeer=p;isRegistry=true;claiming=false;
+ claiming=true;const p=mkPeer(DIR);
+ p.on('open',()=>{dirPeer=p;isRegistry=true;claiming=false;log('This device is keeping the public table list');
   p.on('connection',c=>{c.on('data',m=>{
    if(m.t==='reg')registry.set(m.code,{...m,ts:Date.now()});
    else if(m.t==='unreg')registry.delete(m.code);
    else if(m.t==='list')c.send({t:'list',items:liveTables()})})});cb()});
- p.on('error',e=>{claiming=false;if(e.type==='unavailable-id'){p.destroy();cb()}});
+ p.on('error',e=>{claiming=false;log('directory: '+e.type);if(e.type==='unavailable-id'){p.destroy();cb()}});
 }
 const liveTables=()=>{const now=Date.now();[...registry].forEach(([k,v])=>{if(now-v.ts>25000)registry.delete(k)});return[...registry.values()].map(({ts,...r})=>r)};
 function withDirectory(fn,tries=0){
- const p=new Peer();let done=false;
- p.on('open',()=>{const c=p.connect(DIR,{reliable:true});
+ const p=mkPeer();let done=false;
+ p.on('open',()=>{const c=p.connect(DIR,{reliable:true,serialization:'json'});
   c.on('open',()=>{done=true;fn(c,p)});c.on('close',()=>{if(regConn===c)regConn=null});
   setTimeout(()=>{if(!done){p.destroy();if(tries<2)claimDirectory(()=>withDirectory(fn,tries+1))}},4000)});
- p.on('error',e=>{if(!done&&e.type==='peer-unavailable'){p.destroy();if(tries<2)claimDirectory(()=>withDirectory(fn,tries+1))}});
+ p.on('error',e=>{log('directory lookup: '+e.type);if(!done&&e.type==='peer-unavailable'){p.destroy();if(tries<2)claimDirectory(()=>withDirectory(fn,tries+1))}});
 }
 const tableInfo=()=>({t:'reg',code:hostCode,host:myName(),max:setMax,players:1+guests.length});
 function register(){
@@ -219,18 +244,21 @@ function goBrowse(){show('browse');$('browseSub').textContent='Looking around…
 function stopBrowse(){clearInterval(browseTimer)}
 
 /* ---------- hosting ---------- */
-function goHost(){isHost=true;show('host');openTable();renderHost()}
+function goHost(){isHost=true;hostErr='';show('host');openTable();renderHost()}
 function openTable(){
+ if(typeof Peer==='undefined'){hostErr='The matchmaking library did not load.';return renderHost()}
  const code=Array.from({length:4},()=>ALPHA[Math.floor(Math.random()*ALPHA.length)]).join('');
- const p=new Peer(PREFIX+code);peer=p;
- p.on('open',()=>{hostCode=code;renderHost();register();clearInterval(regTimer);regTimer=setInterval(register,8000)});
- p.on('error',e=>{if(e.type==='unavailable-id'){p.destroy();openTable()}else toast('Connection trouble: '+e.type)});
- p.on('connection',c=>{c.on('data',m=>onGuest(c,m));c.on('close',()=>dropGuest(c))});
+ const p=mkPeer(PREFIX+code);peer=p;log('Opening table '+code+'…');
+ clearTimeout(hostTimer);hostTimer=setTimeout(()=>{if(!hostCode&&isHost){hostErr="Can't reach the matchmaking server. Check your internet, or use pasted codes below.";log('timeout waiting for broker');renderHost()}},10000);
+ p.on('open',()=>{hostCode=code;hostErr='';log('Table open: '+code);renderHost();register();clearInterval(regTimer);regTimer=setInterval(register,8000)});
+ p.on('disconnected',()=>{log('Lost the matchmaking server, retrying');try{p.reconnect()}catch(e){}});
+ p.on('error',e=>{log('host error: '+e.type+' '+(e.message||''));if(e.type==='unavailable-id'){p.destroy();openTable()}else{hostErr=errMsg(e)+'. Pasted codes below still work on the same Wi-Fi.';renderHost()}});
+ p.on('connection',c=>{log('Incoming connection from '+c.peer);c.on('data',m=>onGuest(c,m));c.on('close',()=>dropGuest(c));c.on('error',e=>log('conn error '+e))});
 }
 function onGuest(c,m){
  if(m.t==='hello'){
   if(G||guests.length>=3||guests.find(g=>g.conn===c)){c.send({t:'full'});return}
-  guests.push({conn:c,name:m.name});sendLobby();return}
+  log(m.name+' sat down');guests.push({conn:c,name:m.name});sendLobby();return}
  const k=G?guests.findIndex(g=>g.conn===c)+1:0;if(k>0)handle(k,m);
 }
 function dropGuest(c){
@@ -242,42 +270,81 @@ function dropGuest(c){
 }
 function sendLobby(){
  if(!isHost)return;const names=[myName(),...guests.map(g=>g.name)];
- guests.forEach(g=>{try{g.conn.send({t:'lobby',code:hostCode,pub:isPublic,max:setMax,names})}catch(e){}});
+ guests.forEach(g=>{try{g.conn.send({t:'lobby',code:hostCode||'····',pub:isPublic,max:setMax,names})}catch(e){}});
  if(!G||!G.started)renderHost();register();
 }
 function setPublic(b){isPublic=b;if(b){register();clearInterval(regTimer);regTimer=setInterval(register,8000)}else unregister();renderHost();sendLobby()}
 function renderHost(){
  $('segPub').classList.toggle('on',isPublic);$('segPriv').classList.toggle('on',!isPublic);
  $('visNote').textContent=isPublic?'Listed under “Find a table”. Anyone online can join.':'Hidden. Only people you give the code to can join.';
- $('hostSub').textContent=hostCode?'Share the code, or wait for people to find you.':'Setting up…';
+ $('hostSub').innerHTML=hostErr?`<span class="err" style="color:#ffb4a3">${esc(hostErr)}</span>`:(hostCode?'Share the code, or wait for people to find you.':'Connecting to the matchmaking server…');
  $('codeBox').innerHTML=codeHTML(hostCode);
  const names=[myName()+' (you)',...guests.map(g=>g.name)];
  $('roster').innerHTML=names.map((n,i)=>`<li><span class="dot" style="background:${COL[i]}"></span>${esc(n)}</li>`).join('')+(names.length<4?'<li class="empty">'+(4-names.length)+' open seat'+(names.length<3?'s':'')+'</li>':'');
- $('startBtn').disabled=!hostCode||guests.length<1;
+ $('startBtn').disabled=guests.length<1;
+}
+/* ---------- pasted-code mode (same Wi-Fi, no internet) ---------- */
+const enc=o=>btoa(unescape(encodeURIComponent(JSON.stringify(o))));
+const dec=s=>JSON.parse(decodeURIComponent(escape(atob(s.trim()))));
+const gather=pc=>new Promise(r=>{if(pc.iceGatheringState==='complete')return r();pc.onicegatheringstatechange=()=>pc.iceGatheringState==='complete'&&r();setTimeout(r,4000)});
+const wrapDC=(pc,dc)=>({send:o=>{if(dc.readyState==='open')dc.send(JSON.stringify(o))},close:()=>{try{pc.close()}catch(e){}}});
+let offN=0,offPcs={};
+async function addOffline(){
+ if(!isHost){isHost=true;hostErr='';openTable()}
+ if(guests.length+Object.keys(offPcs).length>=3)return toast('The table is full.');
+ const id=++offN,pc=new RTCPeerConnection({iceServers:[]}),dc=pc.createDataChannel('g'),w=wrapDC(pc,dc);offPcs[id]=pc;
+ dc.onmessage=e=>onGuest(w,JSON.parse(e.data));dc.onclose=()=>dropGuest(w);
+ dc.onopen=()=>{delete offPcs[id];const d=$('off'+id);d&&d.remove();log('Pasted-code player connected')};
+ const d=document.createElement('div');d.id='off'+id;d.className='card';d.style.background='#ebe2cb';d.innerHTML='<p class="note">Making a code…</p>';$('offSlots').appendChild(d);
+ await pc.setLocalDescription(await pc.createOffer());await gather(pc);
+ d.innerHTML=`<label class="lbl" style="margin-top:0">1 · Send this to the guest</label><textarea readonly id="offO${id}">${enc(pc.localDescription)}</textarea>
+  <button class="btn alt sm" onclick="copy($('offO${id}').value,this)">Copy</button>
+  <label class="lbl">2 · Paste their reply</label><textarea id="offA${id}"></textarea>
+  <button class="btn sm" onclick="connectOff(${id})">Connect</button> <button class="btn alt sm" onclick="cancelOff(${id})">Cancel</button>`;
+}
+async function connectOff(id){try{await offPcs[id].setRemoteDescription(dec($('offA'+id).value));toast('Connecting…')}catch(e){toast('That reply code is not valid.')}}
+function cancelOff(id){try{offPcs[id].close()}catch(e){}delete offPcs[id];const d=$('off'+id);d&&d.remove()}
+async function doJoinOffline(){
+ isHost=false;const pc=new RTCPeerConnection({iceServers:[]});offPcs.guest=pc;
+ pc.ondatachannel=e=>{const dc=e.channel,w=wrapDC(pc,dc);hostConn=w;
+  dc.onopen=()=>{w.send({t:'hello',name:myName()});show('wait')};
+  dc.onmessage=ev=>onHostMsg(JSON.parse(ev.data));
+  dc.onclose=()=>{if(hostConn===w){toast('The host closed the table.');leave()}}};
+ try{await pc.setRemoteDescription(dec($('offerIn').value))}catch(e){return toast('That host code is not valid.')}
+ await pc.setLocalDescription(await pc.createAnswer());await gather(pc);
+ $('answerOut').value=enc(pc.localDescription);$('offStatus').textContent='Hand the reply code to the host, then wait here.';
 }
 /* ---------- joining ---------- */
+function onHostMsg(m){
+ if(m.t==='lobby'){$('waitCode').innerHTML=codeHTML(m.code);
+  $('waitInfo').textContent=`Double-${m.max} set · ${m.pub?'public':'private'} table`;
+  $('waitRoster').innerHTML=m.names.map((n,i)=>`<li><span class="dot" style="background:${COL[i]}"></span>${esc(n)}${i===0?' (host)':''}</li>`).join('')}
+ else if(m.t==='full'){toast('That table is full or already playing.');leave()}
+ else if(m.t==='state'){view=m.v;me=view.me;render()}
+}
 function joinTable(code){
  code=(code||'').toUpperCase().trim();if(code.length!==4)return toast('Codes are four letters.');
- stopBrowse();isHost=false;toast('Connecting…');
- const p=new Peer();peer=p;
- p.on('open',()=>{const c=p.connect(PREFIX+code,{reliable:true});hostConn=c;
-  c.on('open',()=>{c.send({t:'hello',name:myName()});show('wait');$('waitCode').innerHTML=codeHTML(code)});
-  c.on('data',m=>{
-   if(m.t==='lobby'){$('waitCode').innerHTML=codeHTML(m.code);
-    $('waitInfo').textContent=`Double-${m.max} set · ${m.pub?'public':'private'} table`;
-    $('waitRoster').innerHTML=m.names.map((n,i)=>`<li><span class="dot" style="background:${COL[i]}"></span>${esc(n)}${i===0?' (host)':''}</li>`).join('')}
-   else if(m.t==='full'){toast('That table is full or already playing.');leave()}
-   else if(m.t==='state'){view=m.v;me=view.me;render()}});
+ if(typeof Peer==='undefined')return toast('Matchmaking library not loaded. Use pasted codes.');
+ stopBrowse();isHost=false;toast('Connecting to table '+code+'…');log('Joining '+code);
+ const p=mkPeer();peer=p;let opened=false;
+ clearTimeout(joinTimer);joinTimer=setTimeout(()=>{if(!opened){log('join timed out');toast("Couldn't reach that table. Check the code and that the host is waiting, or try pasted codes (same Wi-Fi).");leave()}},20000);
+ p.on('open',id=>{log('Got an id from the server');const c=p.connect(PREFIX+code,{reliable:true,serialization:'json'});hostConn=c;
+  try{c.peerConnection&&(c.peerConnection.oniceconnectionstatechange=()=>log('ICE: '+c.peerConnection.iceConnectionState))}catch(e){}
+  c.on('open',()=>{opened=true;clearTimeout(joinTimer);log('Connected to host');c.send({t:'hello',name:myName()});show('wait');$('waitCode').innerHTML=codeHTML(code)});
+  c.on('data',onHostMsg);
+  c.on('error',e=>log('conn error '+e));
   c.on('close',()=>{if(hostConn===c){toast('The host closed the table.');leave()}})});
- p.on('error',e=>{if(e.type==='peer-unavailable'){toast('No table with code '+code+'.');leave()}else toast('Connection trouble: '+e.type)});
+ p.on('error',e=>{log('join error: '+e.type+' '+(e.message||''));clearTimeout(joinTimer);
+  toast(e.type==='peer-unavailable'?'No table with code '+code+'. Check the code and that the host is waiting.':errMsg(e));leave()});
 }
 function leave(){
- clearInterval(regTimer);stopBrowse();if(isHost&&hostCode)unregister();
+ clearInterval(regTimer);clearTimeout(joinTimer);clearTimeout(hostTimer);stopBrowse();if(isHost&&hostCode)unregister();
  guests.forEach(g=>{try{g.conn.close()}catch(e){}});
+ Object.values(offPcs).forEach(pc=>{try{pc.close()}catch(e){}});offPcs={};$('offSlots').innerHTML='';
  const h=hostConn;hostConn=null;try{h&&h.close()}catch(e){}
  try{peer&&peer.destroy()}catch(e){}
- peer=null;guests=[];G=null;prevHand=null;prevBoardN=0;view=null;isHost=false;hostCode='';isPublic=false;
- $('over').classList.add('hide');renderHost();show('menu');
+ peer=null;guests=[];G=null;prevHand=null;prevBoardN=0;view=null;isHost=false;hostCode='';hostErr='';isPublic=false;
+ $('over').classList.add('hide');$('answerOut').value='';$('offerIn').value='';$('offStatus').textContent='';renderHost();show('menu');
 }
 
 /* ---------- tiles ---------- */
@@ -287,9 +354,7 @@ function half(n){if(n>9)return `<div class="half"><div class="num">${n}</div></d
 const tileHTML=(t,cls='',extra='',orient)=>`<div class="tile ${orient||(t[0]==t[1]?'v':'h')} ${cls}">${half(t[0])}${half(t[1])}${extra}</div>`;
 const hasV=(t,n)=>t[0]==n||t[1]==n;
 
-/* ---------- board geometry (free-form branching) ----------
-   nodes[0] is the center double. Every other node {t:[in,out],p:parentIndex,e:endDir,d:travelDir}
-   hangs off an open end of its parent, and may continue straight (d==e) or turn left/right. */
+/* ---------- board geometry (free-form branching) ---------- */
 const S=46,GP=5.5,DV={R:[1,0],L:[-1,0],D:[0,1],U:[0,-1]},CCW={R:'U',U:'L',L:'D',D:'R'},CW={R:'D',D:'L',L:'U',U:'R'};
 const isV=d=>d==='U'||d==='D';
 function endPt(r,i,dir){const v=DV[dir];let dist;
@@ -312,7 +377,6 @@ function placements(ctx,t){const out=[],dbl=t[0]==t[1];
   [en.dir,CCW[en.dir],CW[en.dir]].forEach(d=>{const g=geom(en.P,en.dir,d,dbl);
    if(!ctx.rects.some(r=>overlap(g,r)))out.push({n:en.n,e:en.dir,d,v:en.v,g})})});
  return out}
-/* degrees a tile turns from its hand pose (horizontal; doubles upright) to its board pose */
 function rotFor(t,d,v){
  if(t[0]==t[1])return isV(d)?90:0;
  let th={R:0,D:90,L:180,U:-90}[d]+(t[0]==v?0:180);
